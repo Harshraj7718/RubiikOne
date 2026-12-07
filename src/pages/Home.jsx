@@ -1,5 +1,4 @@
 import Hero from "../sections/Hero.jsx";
-import Owners from "../sections/Owners.jsx";
 import Manifesto from "../sections/Manifesto.jsx";
 import Meaning from "../sections/Meaning.jsx";
 import Vision from "../sections/Vision.jsx";
@@ -28,7 +27,6 @@ export default function Home({ ready }) {
   return (
     <>
       <Hero ready={ready} />
-      <Owners />
       <Marquee
         className="border-y border-ivory/10 py-5 font-sans text-[12px] uppercase tracking-mega text-ivory/60"
         items={[`Limited to ${LAUNCH.editionPerModel} of each model`, ...launchNews, "Every second has a shape"]}
