@@ -8,7 +8,7 @@ import { LAUNCH, formatDate } from "../data/catalog.js";
 import { useShop } from "../lib/shop.jsx";
 
 export default function Footer() {
-  const { phase } = useShop();
+  const { phase, soldOut } = useShop();
   return (
     <footer className="relative isolate overflow-hidden border-t border-ivory/10 bg-night-900">
       <EdgeVeins corners={["top-right"]} seed={53} />
@@ -26,6 +26,7 @@ export default function Footer() {
         <div className="space-y-3 text-sm text-ivory-dim">
           <p className="eyebrow mb-5 text-ivory">The edition</p>
           <p>RUBIIK ONE · 200 numbered pieces of each model</p>
+          {soldOut && <p className="text-gold-light">Sold out · the edition is closed</p>}
           {phase !== "launched" && <p>Pre-booking · {phase === "prebook" ? "open now" : `from ${formatDate(LAUNCH.prebookOpens)}`}</p>}
           <p>
             {phase === "launched" ? "Launched" : "Launch"} · {formatDate(LAUNCH.launch, { year: "numeric" })}

@@ -1,6 +1,6 @@
 // Cart, launch phase and live stock, shared across the app.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { PRODUCTS, LAUNCH, findProduct, phaseAt, unitPrice, totalsFor } from "../data/catalog.js";
+import { PRODUCTS, LAUNCH, SOLD_OUT, findProduct, phaseAt, unitPrice, totalsFor } from "../data/catalog.js";
 import { addToCart } from "./pixel.js";
 
 const ShopContext = createContext(null);
@@ -8,6 +8,7 @@ const CART_KEY = "rubiik.cart";
 export const MAX_PER_MODEL = 2;
 
 function loadCart() {
+  if (SOLD_OUT) return []; // a selection saved before the edition closed can no longer be bought
   try {
     const raw = JSON.parse(localStorage.getItem(CART_KEY) ?? "[]");
     return raw.filter((l) => findProduct(l.slug) && l.qty >= 1).map((l) => ({ slug: l.slug, qty: Math.min(MAX_PER_MODEL, l.qty) }));
@@ -23,7 +24,7 @@ export function ShopProvider({ children }) {
     phase: phaseAt(),
     launch: LAUNCH,
     // Only availability is public; exact counts are shown in the admin dashboard alone.
-    stock: { byModel: Object.fromEntries(PRODUCTS.map((p) => [p.slug, { available: true }])) },
+    stock: { byModel: Object.fromEntries(PRODUCTS.map((p) => [p.slug, { available: !SOLD_OUT }])) },
     loaded: false,
   }));
 
@@ -51,6 +52,7 @@ export function ShopProvider({ children }) {
   }, [cart]);
 
   const add = useCallback((slug, qty = 1) => {
+    if (SOLD_OUT) return;
     addToCart(slug, qty, status.phase);
     setCart((c) => {
       const line = c.find((l) => l.slug === slug);
@@ -73,6 +75,8 @@ export function ShopProvider({ children }) {
     return {
       status,
       phase: status.phase,
+      // True once no model can be ordered: buying options give way to the sold-out design.
+      soldOut: SOLD_OUT || PRODUCTS.every((p) => status.stock.byModel?.[p.slug]?.available === false),
       refreshStatus,
       cart: lines,
       count: lines.reduce((n, l) => n + l.qty, 0),

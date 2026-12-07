@@ -6,12 +6,14 @@ import { PRODUCTS, LAUNCH, EDITION_TOTAL } from "../data/catalog.js";
 import { useShop } from "../lib/shop.jsx";
 import { FadeUp, ease } from "../components/motion.jsx";
 import { Chapter, Divider } from "../components/Ornament.jsx";
+import { Stamp } from "../components/SoldOut.jsx";
 
 export default function Limited() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-20% 0px" });
   const [n, setN] = useState(0);
-  const { stock } = useShop().status;
+  const { soldOut, status } = useShop();
+  const { stock } = status;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const bgY = useTransform(scrollYProgress, [0, 1], ["-15%", "15%"]);
 
@@ -37,11 +39,12 @@ export default function Limited() {
         <p className="mt-6 font-serif text-[38vw] leading-[0.8] tabular-nums sm:text-[26vw]">
           <span className="text-gold">{n}</span>
         </p>
+        {soldOut && <Stamp className="mx-auto -mt-[24vw] mb-6 w-[min(64vw,30rem)] sm:-mt-[19vw]" rotate={-11} delay={1.6} />}
         <p className="mt-2 font-serif text-3xl italic sm:text-5xl">numbered pieces of each. Never more.</p>
         <Divider className="mt-8" width="w-20 sm:w-40" />
         <FadeUp className="mx-auto mt-8 max-w-xl text-ivory-dim">
           {LAUNCH.editionPerModel} Automatic Skeletons and {LAUNCH.editionPerModel} Quartz Olives, {EDITION_TOTAL} pieces in all. Each is individually numbered within its
-          model and arrives with its own certificate of edition. Once a model's {LAUNCH.editionPerModel} are gone, it is retired.
+          model and arrives with its own certificate of edition. {soldOut ? "Every piece is taken, and the edition is retired." : `Once a model's ${LAUNCH.editionPerModel} are gone, it is retired.`}
         </FadeUp>
 
         {/* Two editions, one per model. Availability only; exact counts stay private. */}

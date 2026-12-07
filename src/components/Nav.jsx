@@ -7,16 +7,17 @@ import { useAuth } from "../lib/auth.jsx";
 import { scrollToId } from "../App.jsx";
 import { ease } from "./motion.jsx";
 
-const LINKS = [
+const linksFor = (soldOut) => [
   ["Philosophy", "philosophy"],
   ["Collection", "collection"],
   ["Details", "details"],
   ["Limited", "limited"],
-  ["Pre-book", "prebook"],
+  [soldOut ? "Sold out" : "Pre-book", "prebook"],
 ];
 
 export default function Nav() {
-  const { count, setCartOpen, phase } = useShop();
+  const { count, setCartOpen, phase, soldOut } = useShop();
+  const LINKS = linksFor(soldOut);
   const { user } = useAuth();
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
@@ -77,7 +78,7 @@ export default function Nav() {
               </svg>
               {user && <span className="bg-gold absolute -right-1 -top-1 h-2 w-2 rounded-full" />}
             </Link>
-            <button onClick={() => setCartOpen(true)} className="group relative flex items-center gap-2" aria-label="Open selection">
+            {!soldOut && <button onClick={() => setCartOpen(true)} className="group relative flex items-center gap-2" aria-label="Open selection">
               <svg viewBox="0 0 24 24" className="h-5 w-5 stroke-ivory transition-colors group-hover:stroke-gold" fill="none" strokeWidth="1.2">
                 <path d="M5 8h14l-1.2 12H6.2z M9 8V6a3 3 0 0 1 6 0v2" />
               </svg>
@@ -94,7 +95,7 @@ export default function Nav() {
                   </motion.span>
                 )}
               </AnimatePresence>
-            </button>
+            </button>}
           </div>
         </div>
         {phase === "teaser" && !solid && (

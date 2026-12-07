@@ -25,7 +25,9 @@ let lenis;
 export const scrollToId = (id) => {
   const el = document.getElementById(id);
   if (!el) return;
-  if (lenis) lenis.scrollTo(el, { offset: -40, duration: 1.6 });
+  // Images loading on the way down can push the target further; if so, finish the trip once it stops.
+  const settle = () => Math.abs(el.getBoundingClientRect().top - 40) > 80 && lenis?.scrollTo(el, { offset: -40, duration: 0.8 });
+  if (lenis) lenis.scrollTo(el, { offset: -40, duration: 1.6, onComplete: settle });
   else el.scrollIntoView({ behavior: "smooth" });
 };
 
@@ -65,8 +67,17 @@ export default function App() {
   useEffect(() => pageView(location.pathname), [location.pathname]);
 
   useEffect(() => {
-    if (location.hash) setTimeout(() => scrollToId(location.hash.slice(1)), 400);
-    else if (lenis) lenis.scrollTo(0, { immediate: true });
+    if (location.hash) {
+      // Coming from another page, the section only exists once that page has faded out: wait for it.
+      const id = location.hash.slice(1);
+      const started = Date.now();
+      let t = setTimeout(function look() {
+        if (document.getElementById(id)) t = setTimeout(() => scrollToId(id), 350); // let the new page's height settle
+        else if (Date.now() - started < 5000) t = setTimeout(look, 100);
+      }, 100);
+      return () => clearTimeout(t);
+    }
+    if (lenis) lenis.scrollTo(0, { immediate: true });
     else window.scrollTo(0, 0);
   }, [location.pathname, location.hash]);
 

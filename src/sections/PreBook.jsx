@@ -9,11 +9,13 @@ import { SplitReveal, FadeUp, Tilt, Magnetic, ease } from "../components/motion.
 import { Chapter } from "../components/Ornament.jsx";
 import Particles from "../components/Particles.jsx";
 import { Toran, Rangoli, Diya, GoldCoins } from "../components/Dhanteras.jsx";
+import { Stamp, SoldOutTape } from "../components/SoldOut.jsx";
 
 const fmt = (iso) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export default function PreBook() {
-  const { phase, status } = useShop();
+  const { phase, status, soldOut } = useShop();
+  if (soldOut) return <EditionClosed />;
   const target = phase === "teaser" ? LAUNCH.prebookOpens : LAUNCH.launch;
 
   const steps = [
@@ -84,6 +86,42 @@ export default function PreBook() {
         </div>
 
         {phase === "teaser" && <Waitlist />}
+      </div>
+    </section>
+  );
+}
+
+// Once the edition has sold out: the two stamped watches and the list for what comes next.
+function EditionClosed() {
+  return (
+    <section id="prebook" className="relative overflow-hidden bg-wine-800 py-28 sm:py-40">
+      <div className="damask pointer-events-none absolute inset-0 opacity-[0.05]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[70%] bg-[radial-gradient(ellipse_at_top,rgba(165,0,3,0.55),transparent_65%)]" />
+      <Particles density={0.8} />
+      <div className="relative mx-auto max-w-[1600px] px-5 sm:px-10">
+        <div className="text-center">
+          <Chapter n="IX" title="The edition is closed" center />
+          <h2 className="mx-auto mt-6 max-w-5xl font-serif text-5xl leading-[1.02] sm:text-8xl">
+            <SplitReveal text="Every piece" by="word" />
+            <br />
+            <SplitReveal text="is taken." by="word" className="italic text-gold" delay={0.2} />
+          </h2>
+          <FadeUp className="mx-auto mt-8 max-w-xl text-lg text-ivory-dim">
+            Both RUBIIK ONE editions are sold out and will never be repeated. To everyone who reserved one: thank you. Deliveries begin {formatDate(LAUNCH.deliveryFrom)}.
+          </FadeUp>
+        </div>
+      </div>
+      <SoldOutTape className="my-16 sm:my-24" />
+      <div className="relative mx-auto max-w-[1600px] px-5 sm:px-10">
+        <div className="grid gap-8 lg:grid-cols-2">
+          {PRODUCTS.map((p, i) => (
+            <ProductCard key={p.slug} p={p} i={i} phase="launched" stock={{ available: false }} />
+          ))}
+        </div>
+        {/* "Join the list" buttons across the site scroll here. */}
+        <div id="list" className="scroll-mt-24">
+          <Waitlist title="Be first to hear what comes next." done="You're on the list. We'll write when there is news." />
+        </div>
       </div>
     </section>
   );
@@ -171,13 +209,18 @@ function ProductCard({ p, i, phase, stock }) {
     <FadeUp delay={i * 0.15}>
       <Tilt className="frame-royal group relative overflow-hidden bg-gradient-to-br from-night-600/60 to-night-900 p-8 sm:p-12" max={5}>
         <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full opacity-30 blur-3xl transition-opacity duration-700 group-hover:opacity-60" style={{ background: p.accent }} />
-        <div className="relative flex flex-col items-center gap-8 sm:flex-row">
-          <Link to={`/watch/${p.slug}`} className="shrink-0" data-cursor="Discover">
+        <div className={`relative flex flex-col items-center gap-8 sm:flex-row ${soldOut ? "sm:gap-16" : ""}`}>
+          <Link to={`/watch/${p.slug}`} className="relative shrink-0" data-cursor="Discover">
             <img loading="lazy" decoding="async"
               src={p.images.cutout}
               alt={`${p.name} ${p.edition}`}
               className="h-72 w-auto drop-shadow-[0_30px_40px_rgba(0,0,0,0.6)] transition-transform duration-[1.2s] ease-lux group-hover:-rotate-6 group-hover:scale-105"
             />
+            {soldOut && (
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <Stamp className="w-60 shrink-0 sm:w-[13.5rem]" rotate={i ? 10 : -13} delay={0.5 + i * 0.35} />
+              </span>
+            )}
           </Link>
           <div className="flex-1 text-center sm:text-left">
             <p className="eyebrow" style={{ color: p.accent }}>
@@ -186,7 +229,9 @@ function ProductCard({ p, i, phase, stock }) {
             <h3 className="mt-2 font-serif text-4xl">{p.name}</h3>
             <p className="font-serif text-2xl italic text-gold">{p.edition}</p>
             <div className="mt-6">
-              {phase === "launched" ? (
+              {soldOut ? (
+                <p className="font-serif text-4xl italic">Sold out</p>
+              ) : phase === "launched" ? (
                 <p className="font-serif text-4xl">{formatINR(p.price)}</p>
               ) : (
                 <div className="flex items-baseline justify-center gap-4 sm:justify-start">
@@ -195,16 +240,16 @@ function ProductCard({ p, i, phase, stock }) {
                 </div>
               )}
               <p className="eyebrow mt-2">
-                {phase === "launched" ? `Limited edition · ${GST_LABEL}` : `Pre-booking price · save ${formatINR(p.price - prebookPrice)} · ${GST_LABEL}`}
+                {soldOut ? `No. 001–${LAUNCH.editionPerModel} · all taken` : phase === "launched" ? `Limited edition · ${GST_LABEL}` : `Pre-booking price · save ${formatINR(p.price - prebookPrice)} · ${GST_LABEL}`}
               </p>
             </div>
             <div className="mt-8 flex flex-wrap justify-center gap-3 sm:justify-start">
-              {phase === "teaser" ? (
+              {soldOut ? null : phase === "teaser" ? (
                 <span className="btn-ghost pointer-events-none opacity-70">Opening soon</span>
               ) : (
                 <Magnetic>
-                  <button className="btn-gold" disabled={soldOut} onClick={() => add(p.slug)}>
-                    {soldOut ? "Sold out" : phase === "prebook" ? `Pre-book · ${formatINR(price)}` : "Add to selection"}
+                  <button className="btn-gold" onClick={() => add(p.slug)}>
+                    {phase === "prebook" ? `Pre-book · ${formatINR(price)}` : "Add to selection"}
                   </button>
                 </Magnetic>
               )}
@@ -219,7 +264,7 @@ function ProductCard({ p, i, phase, stock }) {
   );
 }
 
-function Waitlist() {
+function Waitlist({ title = "Be first when pre-booking opens.", done = "You're on the list. We'll write the moment pre-booking opens." }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState({ status: "idle", message: "" });
   const submit = async (e) => {
@@ -229,14 +274,14 @@ function Waitlist() {
       const res = await fetch("/api/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setState({ status: "done", message: "You're on the list. We'll write the moment pre-booking opens." });
+      setState({ status: "done", message: done });
     } catch (err) {
       setState({ status: "error", message: err.message || "Please try again." });
     }
   };
   return (
     <FadeUp className="mx-auto mt-20 max-w-2xl text-center">
-      <p className="font-serif text-3xl">Be first when pre-booking opens.</p>
+      <p className="font-serif text-3xl">{title}</p>
       {state.status === "done" ? (
         <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-6 text-gold-light">
           {state.message}

@@ -6,6 +6,7 @@ import { useShop, MAX_PER_MODEL } from "../lib/shop.jsx";
 import { SplitReveal, FadeUp, Magnetic, ParallaxImage, ease } from "../components/motion.jsx";
 import { EdgeVeins } from "../components/GoldVeins.jsx";
 import { viewContent } from "../lib/pixel.js";
+import { Stamp } from "../components/SoldOut.jsx";
 
 export default function Product() {
   const { slug } = useParams();
@@ -58,6 +59,11 @@ export default function Product() {
                   draggable={false}
                 />
               </AnimatePresence>
+              {!available && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <Stamp className="w-[min(78vw,52vh)] shrink-0" rotate={-13} delay={0.9} />
+                </div>
+              )}
             </motion.div>
             <div className="relative mt-4 flex gap-1 border border-gold/30 p-1">
               {["front", "caseback"].map((v) => (
@@ -88,7 +94,9 @@ export default function Product() {
 
             <div className="mt-10 flex items-end gap-5 border-t border-ivory/10 pt-8">
               <div>
-                {phase === "launched" ? (
+                {!available ? (
+                  <p className="font-serif text-5xl italic">Sold out</p>
+                ) : phase === "launched" ? (
                   <p className="font-serif text-5xl">{formatINR(p.price)}</p>
                 ) : (
                   <>
@@ -97,18 +105,16 @@ export default function Product() {
                   </>
                 )}
                 <p className="eyebrow mt-2 text-gold">
-                  {phase === "launched" ? GST_LABEL : `Pre-booking privilege · 20% off · ${GST_LABEL}`}
+                  {!available ? `All ${LAUNCH.editionPerModel} pieces are taken` : phase === "launched" ? GST_LABEL : `Pre-booking privilege · 20% off · ${GST_LABEL}`}
                 </p>
               </div>
-              <p className="eyebrow ml-auto tabular-nums">
-                {available ? "Very limited pieces left" : "Sold out"}
-              </p>
+              {available && <p className="eyebrow ml-auto tabular-nums">Very limited pieces left</p>}
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              {phase === "teaser" ? (
-                <Link to="/#prebook" className="btn-gold">
-                  Notify me
+              {phase === "teaser" || !available ? (
+                <Link to={available ? "/#prebook" : "/#list"} className="btn-gold">
+                  {available ? "Notify me" : "Join the list"}
                 </Link>
               ) : (
                 <>
@@ -122,12 +128,10 @@ export default function Product() {
                     </button>
                   </div>
                   <Magnetic>
-                    <button className="btn-gold" disabled={!canAdd || !available} onClick={() => add(p.slug, Math.min(qty, canAdd))}>
-                      {!available
-                        ? "Sold out"
-                        : !canAdd
-                          ? `Limit ${MAX_PER_MODEL} per client`
-                          : `${phase === "prebook" ? "Pre-book" : "Add"} · ${formatINR(unitPrice(p, phase) * Math.min(qty, canAdd))}`}
+                    <button className="btn-gold" disabled={!canAdd} onClick={() => add(p.slug, Math.min(qty, canAdd))}>
+                      {!canAdd
+                        ? `Limit ${MAX_PER_MODEL} per client`
+                        : `${phase === "prebook" ? "Pre-book" : "Add"} · ${formatINR(unitPrice(p, phase) * Math.min(qty, canAdd))}`}
                     </button>
                   </Magnetic>
                 </>

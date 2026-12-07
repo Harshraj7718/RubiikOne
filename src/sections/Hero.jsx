@@ -9,6 +9,7 @@ import GoldVeins from "../components/GoldVeins.jsx";
 import { ShaderBackground } from "@/components/ui/silk-shader";
 import { PRODUCTS, LAUNCH, formatINR, formatDate, unitPrice, GST_LABEL } from "../data/catalog.js";
 import { Toran, Diya, SilkBanner } from "../components/Dhanteras.jsx";
+import { Stamp } from "../components/SoldOut.jsx";
 import { useShop } from "../lib/shop.jsx";
 import { useCountdown, useFestive, pad } from "../lib/hooks.js";
 import { scrollToId } from "../App.jsx";
@@ -45,9 +46,9 @@ export default function Hero({ ready }) {
   const frontY = useSpring(useTransform(my, [-0.5, 0.5], [-8, 8]), spring);
   const backX = useSpring(useTransform(mx, [-0.5, 0.5], [-6, 6]), spring);
 
-  const { phase, status } = useShop();
+  const { phase, status, soldOut } = useShop();
   // Turns itself off at the end of 7 November, so the hero goes back to normal without a reload.
-  const festive = useFestive();
+  const festive = useFestive() && !soldOut;
 
   return (
     <section
@@ -157,6 +158,11 @@ export default function Hero({ ready }) {
               ready={ready}
               delay={0.65}
             />
+            {soldOut && ready && (
+              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+                <Stamp className="w-[min(80vw,44svh)] shrink-0 lg:w-[min(38vw,62vh)]" delay={1.9} />
+              </div>
+            )}
           </motion.div>
         </div>
 
@@ -168,7 +174,16 @@ export default function Hero({ ready }) {
           animate={ready ? "show" : "hidden"}
           variants={{ show: { transition: { staggerChildren: 0.12, delayChildren: 0.8 } } }}
         >
-          {festive ? (
+          {soldOut ? (
+            <motion.div variants={item} className="mb-4 flex justify-center lg:mb-0 lg:justify-start">
+              <SilkBanner className="px-7 py-3 text-center sm:px-10 sm:py-4">
+                <p className="text-[9px] uppercase tracking-[0.35em] text-gold-light sm:text-[10px]">The edition is closed</p>
+                <p className="mt-1 whitespace-nowrap font-serif text-[1.7rem] leading-none text-ivory [text-shadow:0_2px_8px_rgba(60,0,0,0.6)] sm:text-4xl">
+                  Every piece <span className="italic text-gold-light">is taken</span>
+                </p>
+              </SilkBanner>
+            </motion.div>
+          ) : festive ? (
             // The launch date on a banner of red silk rippling in the air.
             <motion.div variants={item} className="mb-4 flex justify-center lg:mb-0 lg:justify-start">
               <SilkBanner className="px-5 py-3 sm:px-7 sm:py-4">
@@ -205,17 +220,19 @@ export default function Hero({ ready }) {
           </motion.p>
           <motion.p variants={item} className="mx-auto mt-4 hidden max-w-md text-ivory-dim sm:block lg:mx-0 lg:mt-6">
             An automatic skeleton and a quartz olive, each in its own numbered edition of only {LAUNCH.editionPerModel} pieces.{" "}
-            {phase === "teaser"
+            {soldOut
+              ? "Both are sold out and will never be repeated."
+              : phase === "teaser"
               ? `Pre-booking opens on ${formatDate(LAUNCH.prebookOpens)}; the edition launches on ${formatDate(LAUNCH.launch)}.`
               : phase === "prebook"
                 ? `Pre-booking is open now; the edition launches on ${formatDate(LAUNCH.launch)}.`
                 : `Launched on ${formatDate(LAUNCH.launch)}; available while pieces last.`}
           </motion.p>
-          <motion.p variants={item} className="mt-3 text-[13px] text-ivory-dim sm:hidden">
+          {!soldOut && <motion.p variants={item} className="mt-3 text-[13px] text-ivory-dim sm:hidden">
             {phase === "launched" ? "From" : "Pre-book from"}{" "}
             <span className="text-ivory">{formatINR(phase === "launched" ? ENTRY.price : unitPrice(ENTRY, "prebook"))}</span> {GST_LABEL}
-          </motion.p>
-          <motion.div variants={item} className="mt-3 hidden text-sm text-ivory-dim sm:block lg:mt-5">
+          </motion.p>}
+          {!soldOut && <motion.div variants={item} className="mt-3 hidden text-sm text-ivory-dim sm:block lg:mt-5">
             <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 lg:justify-start">
               {PRODUCTS.map((p) => (
                 <span key={p.slug}>
@@ -229,11 +246,11 @@ export default function Hero({ ready }) {
                 {Math.round(LAUNCH.prebookDiscount * 100)}% off when you pre-book · from {formatINR(unitPrice(ENTRY, "prebook"))} {GST_LABEL}
               </p>
             )}
-          </motion.div>
+          </motion.div>}
           <motion.div variants={item} className="mt-4 flex flex-wrap items-center justify-center gap-3 sm:mt-5 lg:mt-7 lg:justify-start">
             <Magnetic>
-              <button onClick={() => scrollToId("prebook")} className="btn-gold !px-6 !py-3 sm:!px-7 sm:!py-3.5" data-cursor="Reserve">
-                {phase === "launched" ? "Shop the edition" : "Reserve yours"}
+              <button onClick={() => scrollToId(soldOut ? "list" : "prebook")} className="btn-gold !px-6 !py-3 sm:!px-7 sm:!py-3.5" data-cursor={soldOut ? "Join" : "Reserve"}>
+                {soldOut ? "Join the list" : phase === "launched" ? "Shop the edition" : "Reserve yours"}
               </button>
             </Magnetic>
             <Magnetic>

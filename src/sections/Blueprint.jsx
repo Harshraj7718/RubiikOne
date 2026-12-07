@@ -21,10 +21,11 @@ export default function Blueprint({ product, sky, panel, quote, attribution, pla
   const skyY = useTransform(scrollYProgress, [0, 1], ["-8%", "8%"]);
   const watchX = useTransform(scrollYProgress, [0, 1], flip ? ["4%", "-4%"] : ["-4%", "4%"]);
 
-  const { phase } = useShop();
+  const { phase, soldOut } = useShop();
   const date = (iso) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
-  const call =
-    phase === "teaser"
+  const call = soldOut
+    ? ["Sold out", `All ${LAUNCH.editionPerModel} numbered pieces are taken`]
+    : phase === "teaser"
       ? [`Pre-booking opens ${date(LAUNCH.prebookOpens)}`, "Reserve with a 20% privilege"]
       : phase === "prebook"
         ? ["Pre-booking now open", `${formatINR(unitPrice(product, "prebook"))} ${GST_LABEL} · ${Math.round(LAUNCH.prebookDiscount * 100)}% privilege`]

@@ -18,10 +18,11 @@ import { useShop } from "../lib/shop.jsx";
 const [AUTOMATIC, QUARTZ] = PRODUCTS;
 
 export default function Home({ ready }) {
-  const { phase } = useShop();
+  const { phase, soldOut } = useShop();
   const offer = `${Math.round(LAUNCH.prebookDiscount * 100)}% off`;
-  const launchNews =
-    phase === "launched"
+  const launchNews = soldOut
+    ? ["Sold out", "The edition is closed"]
+    : phase === "launched"
       ? ["Now available", "While pieces last"]
       : [phase === "prebook" ? `Pre-booking now open · ${offer}` : `Pre-booking from ${formatDate(LAUNCH.prebookOpens)} · ${offer}`, `Launching ${formatDate(LAUNCH.launch)}`];
   return (

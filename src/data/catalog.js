@@ -17,6 +17,12 @@ export const LAUNCH = {
   editionPerModel: 200,
 };
 
+/**
+ * The edition is closed: every buying option is replaced by the sold-out design and the server
+ * refuses new orders, whatever the stock count says. Set to false to sell again.
+ */
+export const SOLD_OUT = true;
+
 export const PRODUCTS = [
   {
     slug: "rubiik-one-automatic",

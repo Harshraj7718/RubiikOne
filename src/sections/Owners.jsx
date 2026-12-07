@@ -10,7 +10,7 @@ import { scrollToId } from "../App.jsx";
 
 export default function Owners() {
   const [owners, setOwners] = useState(null);
-  const { status, phase } = useShop();
+  const { status, phase, soldOut } = useShop();
 
   useEffect(() => {
     let alive = true;
@@ -46,7 +46,7 @@ export default function Owners() {
         </h2>
         <Divider className="mt-6" width="w-16 sm:w-32" />
         <FadeUp className="mx-auto mt-5 max-w-xl text-ivory-dim">
-          Each RUBIIK ONE carries its owner's name and its own serial. Very limited pieces of each model remain.
+          Each RUBIIK ONE carries its owner's name and its own serial. {soldOut ? "The edition is now closed." : "Very limited pieces of each model remain."}
         </FadeUp>
       </div>
 
@@ -67,7 +67,7 @@ export default function Owners() {
         </div>
       </div>
 
-      {phase !== "teaser" && (
+      {phase !== "teaser" && !soldOut && (
         <div className="mt-12 text-center">
           <Magnetic>
             <button onClick={() => scrollToId("prebook")} className="btn-ghost" data-cursor="Reserve">

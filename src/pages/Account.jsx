@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../lib/auth.jsx";
+import { useShop } from "../lib/shop.jsx";
 import { formatINR } from "../data/catalog.js";
 import AuthForm from "../components/AuthForm.jsx";
 import Certificate from "../components/Certificate.jsx";
@@ -29,6 +30,7 @@ function DocLink({ href, label }) {
 }
 
 export default function Account() {
+  const { soldOut } = useShop();
   const { user, ready, logout } = useAuth();
   const [orders, setOrders] = useState(null);
 
@@ -73,9 +75,9 @@ export default function Account() {
       {orders === null ? null : certificates.length === 0 ? (
         <div className="mt-6 frame-royal bg-night-800/60 p-8 text-center">
           <p className="font-serif text-2xl italic">No pieces yet.</p>
-          <p className="mt-2 text-ivory-dim">Your certificate of edition appears here as soon as your pre-order payment completes.</p>
-          <Link to="/#prebook" className="btn-gold mt-6">
-            Reserve your piece
+          <p className="mt-2 text-ivory-dim">{soldOut ? "RUBIIK ONE is sold out. Join the list to hear about what comes next." : "Your certificate of edition appears here as soon as your pre-order payment completes."}</p>
+          <Link to={soldOut ? "/#list" : "/#prebook"} className="btn-gold mt-6">
+            {soldOut ? "Join the list" : "Reserve your piece"}
           </Link>
         </div>
       ) : (

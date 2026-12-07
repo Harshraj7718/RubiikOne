@@ -11,6 +11,7 @@ import { ease } from "../components/motion.jsx";
 import AuthForm from "../components/AuthForm.jsx";
 import Certificate from "../components/Certificate.jsx";
 import DeliveryNote from "../components/DeliveryNote.jsx";
+import { Stamp } from "../components/SoldOut.jsx";
 // The RUBIIK emblem as an embedded image, which Razorpay shows on any domain (see tools/razorpay-logo.mjs).
 import razorpayLogo from "../assets/razorpayLogo.js";
 import { scrollTop } from "../App.jsx";
@@ -43,7 +44,7 @@ function loadRazorpay() {
 }
 
 export default function Checkout() {
-  const { cart, phase, clear, refreshStatus } = useShop();
+  const { cart, phase, clear, refreshStatus, soldOut } = useShop();
   const [coupon, setCoupon] = useState(null); // { code, type, value, label } once a code is applied
   // Shown for guidance only; the server recomputes every amount (and re-checks the coupon) on order.
   const t = totalsFor(
@@ -118,6 +119,23 @@ export default function Checkout() {
   };
 
   if (paid) return <Confirmation order={paid} />;
+  // Someone already at the payment step keeps it; everyone else sees that the edition is closed.
+  if (soldOut && !pending)
+    return (
+      <section className="flex min-h-screen flex-col items-center justify-center px-5 pb-24 pt-28 text-center">
+        <Stamp className="w-[min(72vw,22rem)]" delay={0.5} />
+        <h1 className="mt-10 font-serif text-4xl sm:text-5xl">RUBIIK ONE is sold out.</h1>
+        <p className="mt-4 max-w-md text-ivory-dim">Orders are closed. Pieces already reserved are in their owners' accounts.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link to="/#list" className="btn-gold">
+            Join the list
+          </Link>
+          <Link to="/account" className="btn-ghost">
+            My account
+          </Link>
+        </div>
+      </section>
+    );
   if (!ready) return <section className="min-h-screen" />;
 
   if (!user)

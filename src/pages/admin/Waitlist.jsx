@@ -10,7 +10,7 @@ export default function Waitlist() {
     <>
       <PageHeader
         title="Waitlist"
-        subtitle={`${list.length} ${list.length === 1 ? "person" : "people"} asked to hear when pre-booking opens.`}
+        subtitle={`${list.length} ${list.length === 1 ? "person" : "people"} asked to hear from RUBIIK.`}
         actions={
           <a href="/api/admin/waitlist.csv" className="btn-ghost !px-5 !py-3">
             Export CSV

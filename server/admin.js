@@ -8,7 +8,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import express from "express";
-import { LAUNCH, PRODUCTS, EDITION_TOTAL, couponLabel } from "../src/data/catalog.js";
+import { LAUNCH, SOLD_OUT, PRODUCTS, EDITION_TOTAL, couponLabel } from "../src/data/catalog.js";
 import { readCookie, hashPassword, verifyPassword } from "./auth.js";
 import { trySendMail, checkMail, mailBatch, MAIL_MODE } from "./mailer.js";
 import { launchEmail, offerEmail } from "./emails.js";
@@ -417,6 +417,8 @@ export function mountAdmin(app, { users, orders, waitlist, sessions, coupons, ad
   });
 
   app.post("/api/admin/emails/launch", requireAdmin, async (req, res) => {
+    // Its text tells the waitlist that pieces are still available.
+    if (SOLD_OUT) return res.status(409).json({ error: "The edition is sold out, so the launch email (which says pieces are available) can't be sent." });
     const pending = (await launchRecipients()).filter((r) => !r.sent);
     let sent = 0;
     let failed = 0;

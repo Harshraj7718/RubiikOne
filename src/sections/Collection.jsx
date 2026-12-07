@@ -7,6 +7,7 @@ import { PRODUCTS, formatINR, unitPrice, GST_LABEL } from "../data/catalog.js";
 import { useShop } from "../lib/shop.jsx";
 import { SplitReveal, FadeUp, Magnetic, ease } from "../components/motion.jsx";
 import { Chapter } from "../components/Ornament.jsx";
+import { Stamp } from "../components/SoldOut.jsx";
 
 export default function Collection() {
   const ref = useRef(null);
@@ -21,8 +22,9 @@ export default function Collection() {
   const ringRotate = useTransform(scrollYProgress, [0, 1], [0, 180]);
   const progressScale = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
-  const { phase, add } = useShop();
+  const { phase, add, status } = useShop();
   const p = PRODUCTS[idx];
+  const gone = status.stock.byModel?.[p.slug]?.available === false;
 
   return (
     <section id="collection" className="relative isolate">
@@ -111,13 +113,24 @@ export default function Collection() {
                   />
                 </AnimatePresence>
               </motion.div>
+              {gone && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  {/* Keyed by model, so each watch is stamped as it arrives. */}
+                  <Stamp key={p.slug} className="w-[min(60vw,38vh)] shrink-0 sm:w-[46vh]" rotate={idx ? 12 : -14} delay={0.7} />
+                </div>
+              )}
             </div>
 
             {/* Price & actions */}
             <div className="order-3 flex flex-col items-start gap-5 lg:items-end lg:text-right">
               <AnimatePresence mode="wait">
                 <motion.div key={p.slug + phase} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.8, ease } }} exit={{ opacity: 0 }}>
-                  {phase === "prebook" ? (
+                  {gone ? (
+                    <>
+                      <p className="font-serif text-4xl italic">Sold out</p>
+                      <p className="eyebrow mt-1 text-gold">Edition closed</p>
+                    </>
+                  ) : phase === "prebook" ? (
                     <>
                       <p className="text-sm text-ivory-mute line-through">{formatINR(p.price)}</p>
                       <p className="font-serif text-4xl">{formatINR(unitPrice(p, phase))}</p>
@@ -137,7 +150,7 @@ export default function Collection() {
                     Discover
                   </Link>
                 </Magnetic>
-                {phase !== "teaser" && (
+                {phase !== "teaser" && !gone && (
                   <Magnetic>
                     <button onClick={() => add(p.slug)} className="btn-gold">
                       {phase === "prebook" ? "Pre-book" : "Add to selection"}

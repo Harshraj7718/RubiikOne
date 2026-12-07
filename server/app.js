@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { randomUUID, randomBytes, createHmac } from "node:crypto";
-import { PRODUCTS, LAUNCH, EDITION_TOTAL, findProduct, phaseAt, unitPrice, totalsFor, formatDate, couponLabel } from "../src/data/catalog.js";
+import { PRODUCTS, LAUNCH, SOLD_OUT, EDITION_TOTAL, findProduct, phaseAt, unitPrice, totalsFor, formatDate, couponLabel } from "../src/data/catalog.js";
 import { connectDb } from "./db.js";
 import { CONTACT } from "../src/data/legal.js";
 import { stateCode } from "../src/data/states.js";
@@ -198,7 +198,7 @@ export async function createApp({ serveClient = true } = {}) {
   app.get("/api/status", async (_req, res) => {
     // Public: only whether each model can still be ordered. Exact counts stay in the admin dashboard.
     const stock = await stockView();
-    const byModel = Object.fromEntries(Object.entries(stock.byModel).map(([slug, m]) => [slug, { available: m.remaining > 0 }]));
+    const byModel = Object.fromEntries(Object.entries(stock.byModel).map(([slug, m]) => [slug, { available: !SOLD_OUT && m.remaining > 0 }]));
     res.json({ phase: phase(), forced: FORCE_PREBOOK, paymentMode: PAYMENT_MODE, serverTime: new Date().toISOString(), launch: LAUNCH, stock: { byModel } });
   });
 
@@ -245,7 +245,9 @@ export async function createApp({ serveClient = true } = {}) {
   });
 
   // Step 1: a signed-in customer reserves pieces; the order waits for payment.
+  // Payments already started when the edition closed can still complete (step 2).
   app.post("/api/prebook", requireUser, async (req, res) => {
+    if (SOLD_OUT) return res.status(409).json({ error: "RUBIIK ONE is sold out. Thank you for your interest." });
     const current = phase();
     if (current === "teaser") return res.status(409).json({ error: `Pre-booking opens on ${formatDate(LAUNCH.prebookOpens)}.` });
 
